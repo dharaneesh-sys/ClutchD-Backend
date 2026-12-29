@@ -58,16 +58,37 @@ async def send_new_offer_push(
     title = "New Service Request"
     body = f"{job.issue_tag} \u2022 {distance_km:.1f} km away"
 
+    # The in-app request queue lives on the provider dashboard. Tapping the
+    # notification opens that dashboard and highlights this offer so the
+    # mechanic can accept or decline it immediately.
+    dashboard = "garage" if offer.provider_type == "garage" else "mechanic"
+    deep_link = f"/dashboard/{dashboard}?offerId={offer.id}"
+
     data = {
         "type": "new_offer",
         "offerId": str(offer.id),
         "jobId": str(job.id),
+        "deepLink": deep_link,
+        "title": title,
+        "body": body,
     }
 
     message = messaging.Message(
         notification=messaging.Notification(title=title, body=body),
         data=data,
         token=device_token.token,
+        android=messaging.AndroidConfig(
+            priority="high",
+            notification=messaging.AndroidNotification(
+                title=title,
+                body=body,
+                channel_id="clutchd_requests",
+                sound="default",
+                priority="high",
+                visibility="public",
+                default_vibrate_timings=True,
+            ),
+        ),
     )
 
     try:
