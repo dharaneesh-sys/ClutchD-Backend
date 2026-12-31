@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class FleetRegisterBody(BaseModel):
@@ -32,8 +32,7 @@ class FleetResponse(BaseModel):
     totalSpent: float
     registeredAt: datetime | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class FleetListResponse(BaseModel):

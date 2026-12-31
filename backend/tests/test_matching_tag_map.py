@@ -26,9 +26,6 @@ from app.services.matching import (
     nearest_mechanics,
 )
 
-pytestmark = pytest.mark.asyncio
-
-
 # ---------------------------------------------------------------------------
 # Mapping correctness — must mirror frontend constants.js exactly
 # ---------------------------------------------------------------------------

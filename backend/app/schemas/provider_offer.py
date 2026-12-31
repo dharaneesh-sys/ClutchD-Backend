@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class AcceptDeclineResponse(BaseModel):
@@ -15,5 +15,4 @@ class AcceptDeclineResponse(BaseModel):
     job_status: str
     message: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

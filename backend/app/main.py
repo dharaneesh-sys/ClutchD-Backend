@@ -47,7 +47,13 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title=settings.app_name, lifespan=lifespan)
+app = FastAPI(
+    title=settings.app_name,
+    lifespan=lifespan,
+    docs_url="/docs" if settings.debug else None,
+    redoc_url="/redoc" if settings.debug else None,
+    openapi_url="/openapi.json" if settings.debug else None,
+)
 app.state.limiter = app_limiter
 
 @app.exception_handler(RateLimitExceeded)
@@ -274,24 +280,21 @@ async def _chat_history_impl(job_id: UUID, user, db=None):
 async def _authenticate_ws(websocket: WebSocket) -> User | None:
     """Authenticate a WebSocket connection via Sec-WebSocket-Protocol header."""
     protocol_header = websocket.headers.get("sec-websocket-protocol")
-    logger.info("[WS AUTH] all headers: %s", dict(websocket.headers))
-    logger.info("[WS AUTH] sec-websocket-protocol header: protocol_header=%s", protocol_header)
     if not protocol_header:
         logger.warning("[WS AUTH] REJECT: no protocol header")
         await websocket.close(code=4401)
         return None
     token = protocol_header.split(",")[0].strip()
-    logger.info("[WS AUTH] protocol split result: first_token_len=%d, first_30_chars=%s", len(token), repr(token[:30]))
     if not token:
         logger.warning("[WS AUTH] REJECT: empty token after split")
         await websocket.close(code=4401)
         return None
     payload = decode_token(token)
     if not payload or "sub" not in payload:
-        logger.warning("[WS AUTH] REJECT: decode_token returned %s", payload)
+        logger.warning("[WS AUTH] REJECT: invalid or expired token")
         await websocket.close(code=4401)
         return None
-    logger.info("[WS AUTH] decoded OK — sub=%s, type=%s", payload.get("sub"), payload.get("type"))
+    logger.debug("[WS AUTH] decoded OK — sub=%s, type=%s", payload.get("sub"), payload.get("type"))
     jti = payload.get("jti")
     if jti and await is_token_blacklisted(jti):
         logger.warning("[WS AUTH] REJECT: token blacklisted (jti=%s)", jti)
